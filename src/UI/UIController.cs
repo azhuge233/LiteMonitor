@@ -113,7 +113,7 @@ namespace LiteMonitor
             float userScale = (float)_cfg.UIScale;    
             float finalScale = dpiScale * userScale;
 
-            // 任务栏字体走 UIUtils.GetFont，按这个系数换算为像素
+            // 任务栏字体走 GetScaledFont、主题四类字体由 Theme.Scale 折算，两者都取这一个 dpiScale
             UIUtils.DpiScale = dpiScale;
 
             t.Scale(dpiScale, userScale); // Scale 内部现在会自动清理旧缩放字体

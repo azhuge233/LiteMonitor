@@ -180,7 +180,14 @@ namespace LiteMonitor.src.Core
 
             var style = Font.Bold ? FontStyle.Bold : FontStyle.Regular;
             var valueFamily = string.IsNullOrWhiteSpace(Font.ValueFamily) ? Font.Family : Font.ValueFamily;
-            float f = (dpiScale <= 0 ? 1.0f : dpiScale) * (userScale <= 0 ? 1.0f : userScale);
+            // 字号乘「目标 DPI / 环境 DPI」的比值：点数制字体由 GDI 按环境 DPI 渲染，
+            // 而环境 DPI 在进程启动时取定、切换缩放后不刷新。直接用 dpiScale 会把字号放大两次，
+            // 用比值则单屏同档启动时恰好为 1（保持原样）；混合 DPI 启动时比值≠1 也是期望结果。
+            // 取不到有效目标 DPI 时比值直接取 1，与 Layout.Scale 的「不缩放」兜底同向。
+            float ambientDpi = UIUtils.AmbientDpiValue;
+            float targetDpi = dpiScale > 0 ? dpiScale * 96f : ambientDpi;
+            float dpiRatio = ambientDpi > 0f ? targetDpi / ambientDpi : 1.0f;
+            float f = (userScale <= 0 ? 1.0f : userScale) * dpiRatio;
 
             // ★★★ 关键：先销毁旧的缩放字体，防止句柄泄露 ★★★
             DisposeFonts(); 

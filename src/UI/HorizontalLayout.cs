@@ -176,8 +176,8 @@ namespace LiteMonitor
 
                 if (_mode == LayoutMode.Taskbar)
                 {
-                    // 与绘制同源：必须走 UIUtils.GetFont，否则列宽会用另一个字号测量
-                    valFont = UIUtils.GetFont(s.Font, s.Size, s.Bold);
+                    // 与绘制同源：必须走 UIUtils.GetScaledFont，否则列宽会用另一个字号测量
+                    valFont = UIUtils.GetScaledFont(s.Font, s.Size, s.Bold);
                 }
                 else
                 {
@@ -200,9 +200,9 @@ namespace LiteMonitor
 
                 if (_mode == LayoutMode.Taskbar)
                 {
-                    // 与绘制同源：必须走 UIUtils.GetFont，否则列宽会用另一个字号测量。
+                    // 与绘制同源：必须走 UIUtils.GetScaledFont，否则列宽会用另一个字号测量。
                     // 该字体由 UIUtils 缓存持有，不得就地 Dispose。
-                    var f = UIUtils.GetFont(s.Font, s.Size, s.Bold);
+                    var f = UIUtils.GetScaledFont(s.Font, s.Size, s.Bold);
                     labelFont = f; valueFont = f;
                 }
                 else

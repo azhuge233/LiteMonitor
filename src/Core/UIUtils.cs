@@ -125,6 +125,9 @@ namespace LiteMonitor.src.Core
             }
         }
 
+        /// <summary>GDI+ 实际会使用的环境 DPI（进程启动时取定，不随缩放变化）。</summary>
+        public static float AmbientDpiValue => AmbientDpi;
+
         /// <summary>
         /// 实际生效的缩放系数：主题流程已写入则用它，否则按当前环境 DPI 推算。
         /// 字体与布局均取这一个值，不各自兜底。
@@ -133,18 +136,34 @@ namespace LiteMonitor.src.Core
 
         public static Font GetFont(string familyName, float size, bool bold)
         {
-            // GDI+ 会沿用进程启动时的环境 DPI 换算字号，运行期切换缩放后这个值不会刷新。
-            // 这里把点数按「目标 DPI / 环境 DPI」折算，让它乘回环境 DPI 后正好得到目标像素高度；
-            // 仍用点数制创建，因为 GDI（TextRenderer）对像素制字体会在取点数时抛异常。
-            float ambientDpi = AmbientDpi;
+            return GetFontCore(familyName, size, bold, false);
+        }
 
-            // 缩放系数尚未写入时按当前环境为准，不假定为 1.0，防止先于首次 ApplyTheme 的调用算出偏小字号
-            float scale = EffectiveDpiScale;
-            float targetDpi = scale * 96f;
+        /// <summary>
+        /// 按目标显示器 DPI 折算字号的字体（任务栏面板专用）。
+        /// GDI+ 会沿用进程启动时的环境 DPI 换算字号，运行期切换缩放后这个值不会刷新，
+        /// 所以这一路把点数按「目标 DPI / 环境 DPI」折算，让它乘回环境 DPI 后正好得到目标像素高度。
+        /// 其余调用方保持点数原义，不要用这个方法。
+        /// </summary>
+        public static Font GetScaledFont(string familyName, float size, bool bold)
+        {
+            return GetFontCore(familyName, size, bold, true);
+        }
 
-            float points = (ambientDpi <= 0f || Math.Abs(targetDpi - ambientDpi) < 0.5f)
-                ? size
-                : size * targetDpi / ambientDpi;
+        private static Font GetFontCore(string familyName, float size, bool bold, bool scaledToDpi)
+        {
+            float points = size;
+
+            if (scaledToDpi)
+            {
+                float ambientDpi = AmbientDpi;
+                float targetDpi = EffectiveDpiScale * 96f;
+
+                if (ambientDpi > 0f && Math.Abs(targetDpi - ambientDpi) >= 0.5f)
+                {
+                    points = size * targetDpi / ambientDpi;
+                }
+            }
 
             string key = $"{familyName}_{points:F2}_{bold}";
             lock (_brushLock)

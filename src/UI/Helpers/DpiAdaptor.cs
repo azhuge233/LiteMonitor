@@ -20,22 +20,36 @@ namespace LiteMonitor.src.UI.Helpers
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hwnd);
 
-        /// <summary>窗口当前 DPI 对应的缩放系数；取不到时退回 DeviceDpi。</summary>
+        /// <summary>窗口当前 DPI 对应的缩放系数；取不到时按所在屏，再不行按主屏，不假定 96。</summary>
         public static float CurrentDpiScale(Control? anchor)
         {
             try
             {
-                if (anchor != null && anchor.IsHandleCreated)
+                if (anchor != null)
                 {
-                    uint dpi = GetDpiForWindow(anchor.Handle);
-                    if (dpi >= 96) return dpi / 96f;
+                    // 构造期句柄可能尚未创建，先取一次 Handle 确保它已就绪；
+                    // 否则会落到后面的兜底，使面板宽度与字体取自不同 DPI。
+                    IntPtr handle = anchor.Handle;
+
+                    if (handle != IntPtr.Zero)
+                    {
+                        uint dpi = GetDpiForWindow(handle);
+                        if (dpi >= 96) return dpi / 96f;
+                    }
                 }
             }
             catch { }
 
             try
             {
-                if (anchor != null) return anchor.DeviceDpi / 96f;
+                if (anchor != null && anchor.DeviceDpi >= 96) return anchor.DeviceDpi / 96f;
+            }
+            catch { }
+
+            try
+            {
+                using var dc = Graphics.FromHwnd(IntPtr.Zero);
+                if (dc.DpiX >= 96f) return dc.DpiX / 96f;
             }
             catch { }
 

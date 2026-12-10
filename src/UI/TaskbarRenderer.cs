@@ -43,7 +43,7 @@ namespace LiteMonitor
             }
 
             // 无论开关怎么变，这里拿到的永远是正确参数
-            _cachedFont = UIUtils.GetFont(s.Font, s.Size, s.Bold);
+            _cachedFont = UIUtils.GetScaledFont(s.Font, s.Size, s.Bold);
 
             // 颜色依然允许自定义
             _useCustom = cfg.TaskbarCustomStyle;
