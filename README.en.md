@@ -13,13 +13,13 @@
 ## 🔧 What this fork changes
 
 - Fixed GPU usage / VRAM showing 0 on Intel integrated graphics.
-- Reproducible builds: a fresh clone builds out of the box.
+- A fresh clone builds out of the box (the original failed because it referenced a file not in the repository).
 - Runtime base upgraded to .NET 10 (LTS, supported until Nov 2028).
 - About dialog: copyright year updates automatically, with the original author and this fork attributed.
 - Feedback links and the update check point to this fork.
 - Monitor items can be reordered by drag-and-drop, with a context menu for move to top / up / down / bottom and restore default order.
-- Fixed crashes when updating a GPU driver or disabling a display adapter.
-- GPU readings recover automatically after a display adapter is disabled or removed, falling back to a working GPU when needed.
+- Fixed possible crashes when updating or disabling a graphics driver.
+- GPU readings no longer freeze when a display adapter is disabled or removed, and recover automatically once the device is back; falls back to a working GPU when one is unavailable.
 - The UI adapts to system scaling and screen resolution changes without a restart.
 
 ## 🛠️ Build Instructions
