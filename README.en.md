@@ -12,14 +12,15 @@
 
 ## 🔧 What this fork changes
 
-- Fixed GPU usage / VRAM showing 0 after startup on Intel integrated graphics (ported community fix + startup warm-up fallback).
-- Reproducible builds: a fresh clone builds out of the box (the original fails to build because a notice file it references is not in the repository).
+- Fixed GPU usage / VRAM showing 0 on Intel integrated graphics.
+- Reproducible builds: a fresh clone builds out of the box.
 - Runtime base upgraded to .NET 10 (LTS, supported until Nov 2028).
-- About dialog: copyright year now follows the current year; the original author, repository and website are clearly labeled, plus this fork's attribution.
-- Feedback links and the update check point to this fork (they no longer send users back upstream).
-- Monitor item display order supports drag-and-drop (drag the grip at the left edge of a row or a group header; the context menu offers move to top / up / down / bottom and "restore default order").
-- Fixed crashes when updating or switching a GPU driver, or disabling a display adapter (the underlying hardware library was upgraded to remove stale driver-handle access violations).
-- GPU readings no longer freeze on the last value after a display adapter is disabled (they show `—`) and recover automatically once the device is back — no manual settings change needed; when a GPU is unavailable, the app falls back to one that is still present.
+- About dialog: copyright year updates automatically, with the original author and this fork attributed.
+- Feedback links and the update check point to this fork.
+- Monitor items can be reordered by drag-and-drop, with a context menu for move to top / up / down / bottom and restore default order.
+- Fixed crashes when updating a GPU driver or disabling a display adapter.
+- GPU readings recover automatically after a display adapter is disabled or removed, falling back to a working GPU when needed.
+- The UI adapts to system scaling and screen resolution changes without a restart.
 
 ## 🛠️ Build Instructions
 
