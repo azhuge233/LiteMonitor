@@ -270,7 +270,11 @@ namespace LiteMonitor
                 {
                     if (!t.IsCanceled)
                     {
-                        this.BeginInvoke(new Action(() => _bizHelper?.RestorePos()));
+                        this.BeginInvoke(new Action(() =>
+                        {
+                            _bizHelper?.RestorePos();
+                            ReapplyAfterDisplayChange();
+                        }));
                     }
                 });
             }
@@ -289,7 +293,24 @@ namespace LiteMonitor
         protected override void OnDpiChanged(DpiChangedEventArgs e)
         {
             base.OnDpiChanged(e);
-            _ui?.ApplyTheme(_cfg.Skin);
+            ReapplyAfterDisplayChange();
+        }
+
+        /// <summary>
+        /// 显示环境变化后统一重算：刷新全局缩放系数与主题、重建任务栏布局、按新尺寸重新夹取位置。
+        /// </summary>
+        private void ReapplyAfterDisplayChange()
+        {
+            DpiAdaptor.Sync(this);
+
+            _ui?.ReapplyForDisplayChange();
+
+            if (_taskbar != null && !_taskbar.IsDisposed)
+            {
+                _taskbar.ReloadLayout();
+            }
+
+            _bizHelper?.ClampToScreen();
             _winHelper.ApplyRoundedCorners();
             this.Invalidate();
         }

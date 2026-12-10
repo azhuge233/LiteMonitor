@@ -77,7 +77,7 @@ namespace LiteMonitor
 
         public void ReloadLayout()
         {
-            _layout = new HorizontalLayout(ThemeManager.Current, 300, LayoutMode.Taskbar, _cfg);
+            _layout = new HorizontalLayout(ThemeManager.Current, 300, LayoutMode.Taskbar, _cfg, _ui.CurrentDpiScale);
             _lastLayoutSignature = ""; // 重置签名，强制重算
             _winHelper.ApplyLayeredStyle(_bizHelper.TransparentKey, _cfg.TaskbarClickThrough);
             _bizHelper.CheckTheme(true);
@@ -171,6 +171,16 @@ namespace LiteMonitor
 
         private void Tick()
         {
+            // 显示环境（DPI / 分辨率）变化后重算整套尺寸：
+            // 任务栏布局的 dpiScale 是在构造 HorizontalLayout 时取定的，必须重建才会跟上新值。
+            if (DpiAdaptor.HasChanged(this))
+            {
+                _ui.ReapplyForDisplayChange();
+                ReloadLayout();
+                _bizHelper.UpdateTaskbarRect();
+                _lastLayoutSignature = "";
+            }
+
             // [Fix] 周期性检查句柄，防止 Explorer 重启后句柄失效
             // 优化：仅在重试期或句柄无效时调用 FindHandles，且限制调用频率
             bool isHandleInvalid = !_bizHelper.IsTaskbarValid();

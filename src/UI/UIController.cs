@@ -1,6 +1,7 @@
 using LiteMonitor.src.Core;
 using LiteMonitor.src.SystemServices.InfoService;
 using LiteMonitor.src.SystemServices;
+using LiteMonitor.src.UI.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -53,10 +54,36 @@ namespace LiteMonitor
 
         public float GetCurrentDpiScale()
         {
-            using (Graphics g = _form.CreateGraphics())
+            return DpiAdaptor.CurrentDpiScale(_form);
+        }
+
+        /// <summary>当前窗口所在屏幕的缩放系数（供布局对象取用）。</summary>
+        public float CurrentDpiScale => DpiAdaptor.CurrentDpiScale(_form);
+
+        /// <summary>
+        /// 分辨率 / 缩放变化后重算整套尺寸。
+        /// 复用 ApplyTheme 的重载与缩放链路，并补上它没做的全局缩放系数刷新。
+        /// </summary>
+        public void ReapplyForDisplayChange()
+        {
+            float dpiScale = GetCurrentDpiScale();
+
+            if (Math.Abs(UIUtils.ScaleFactor - dpiScale) > 0.001f)
             {
-                return g.DpiX / 96f;
+                UIUtils.ScaleFactor = dpiScale;
             }
+
+            ApplyTheme(_cfg.Skin);
+        }
+
+        private int _lastDisplayCheck;
+
+        private void CheckDisplayMetrics()
+        {
+            if (Environment.TickCount - _lastDisplayCheck < 1000) return;
+            _lastDisplayCheck = Environment.TickCount;
+
+            if (DpiAdaptor.HasChanged(_form)) ReapplyForDisplayChange();
         }
 
         public void ApplyTheme(string name, bool retainData = false)
@@ -85,6 +112,9 @@ namespace LiteMonitor
             float dpiScale = GetCurrentDpiScale();   
             float userScale = (float)_cfg.UIScale;    
             float finalScale = dpiScale * userScale;
+
+            // 任务栏字体走 UIUtils.GetFont，按这个系数换算为像素
+            UIUtils.DpiScale = dpiScale;
 
             t.Scale(dpiScale, userScale); // Scale 内部现在会自动清理旧缩放字体
 
@@ -141,7 +171,7 @@ namespace LiteMonitor
             // === 横屏模式 ===
             if (_cfg.HorizontalMode)
             {
-                _hxLayout ??= new HorizontalLayout(t, _form.Width, LayoutMode.Horizontal);
+                _hxLayout ??= new HorizontalLayout(t, _form.Width, LayoutMode.Horizontal, null, CurrentDpiScale);
 
                 // [通用方案] 动态检测是否需要重新计算布局
                 // 移至 Tick() 中低频检查，避免 Render 高频调用
@@ -180,6 +210,8 @@ namespace LiteMonitor
         {
             if (_dragging || _busy) return;
             _busy = true;
+
+            CheckDisplayMetrics();
 
             try
             {

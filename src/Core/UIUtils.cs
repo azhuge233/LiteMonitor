@@ -102,9 +102,51 @@ namespace LiteMonitor.src.Core
             }
         }
 
+        /// <summary>当前显示环境的缩放系数（1.0 = 96 DPI）。0 表示尚未由主题应用流程写入。</summary>
+        public static float DpiScale { get; set; }
+
+        // GDI+ 的环境 DPI 在进程生命周期内不随缩放变化，取一次就够。
+        private static float _ambientDpi;
+
+        private static float AmbientDpi
+        {
+            get
+            {
+                if (_ambientDpi > 0f) return _ambientDpi;
+
+                try
+                {
+                    using var dc = Graphics.FromHwnd(IntPtr.Zero);
+                    _ambientDpi = dc.DpiX > 0f ? dc.DpiX : 96f;
+                }
+                catch { _ambientDpi = 96f; }
+
+                return _ambientDpi;
+            }
+        }
+
+        /// <summary>
+        /// 实际生效的缩放系数：主题流程已写入则用它，否则按当前环境 DPI 推算。
+        /// 字体与布局均取这一个值，不各自兜底。
+        /// </summary>
+        public static float EffectiveDpiScale => DpiScale > 0f ? DpiScale : AmbientDpi / 96f;
+
         public static Font GetFont(string familyName, float size, bool bold)
         {
-            string key = $"{familyName}_{size}_{bold}";
+            // GDI+ 会沿用进程启动时的环境 DPI 换算字号，运行期切换缩放后这个值不会刷新。
+            // 这里把点数按「目标 DPI / 环境 DPI」折算，让它乘回环境 DPI 后正好得到目标像素高度；
+            // 仍用点数制创建，因为 GDI（TextRenderer）对像素制字体会在取点数时抛异常。
+            float ambientDpi = AmbientDpi;
+
+            // 缩放系数尚未写入时按当前环境为准，不假定为 1.0，防止先于首次 ApplyTheme 的调用算出偏小字号
+            float scale = EffectiveDpiScale;
+            float targetDpi = scale * 96f;
+
+            float points = (ambientDpi <= 0f || Math.Abs(targetDpi - ambientDpi) < 0.5f)
+                ? size
+                : size * targetDpi / ambientDpi;
+
+            string key = $"{familyName}_{points:F2}_{bold}";
             lock (_brushLock)
             {
                 if (!_fontCache.TryGetValue(key, out var font))
@@ -112,11 +154,11 @@ namespace LiteMonitor.src.Core
                     try 
                     {
                         var style = bold ? FontStyle.Bold : FontStyle.Regular;
-                        font = new Font(familyName, size, style);
+                        font = new Font(familyName, points, style);
                     }
                     catch
                     {
-                        font = new Font(SystemFonts.DefaultFont.FontFamily, size, bold ? FontStyle.Bold : FontStyle.Regular);
+                        font = new Font(SystemFonts.DefaultFont.FontFamily, points, bold ? FontStyle.Bold : FontStyle.Regular);
                     }
                     _fontCache[key] = font;
                 }

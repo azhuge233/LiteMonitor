@@ -180,7 +180,7 @@ namespace LiteMonitor.src.Core
 
             var style = Font.Bold ? FontStyle.Bold : FontStyle.Regular;
             var valueFamily = string.IsNullOrWhiteSpace(Font.ValueFamily) ? Font.Family : Font.ValueFamily;
-            float f = userScale <= 0 ? 1.0f : userScale;
+            float f = (dpiScale <= 0 ? 1.0f : dpiScale) * (userScale <= 0 ? 1.0f : userScale);
 
             // ★★★ 关键：先销毁旧的缩放字体，防止句柄泄露 ★★★
             DisposeFonts(); 

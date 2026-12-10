@@ -26,15 +26,20 @@ namespace LiteMonitor
 
         public int PanelWidth { get; private set; }
 
-        public HorizontalLayout(Theme t, int initialWidth, LayoutMode mode, Settings? settings = null)
+        public HorizontalLayout(Theme t, int initialWidth, LayoutMode mode, Settings? settings = null, float? dpiScale = null)
         {
             _t = t;
             _mode = mode;
             _settings = settings ?? Settings.Load();
 
-            using (var g = Graphics.FromHwnd(IntPtr.Zero))
+            if (dpiScale.HasValue && dpiScale.Value > 0f)
             {
-                _dpiScale = g.DpiX / 96f;
+                _dpiScale = dpiScale.Value;
+            }
+            else
+            {
+                // 与字体同源：不再从桌面 DC 另取一份，否则宽度与字号会再次分叉
+                _dpiScale = UIUtils.EffectiveDpiScale;
             }
 
             _padding = t.Layout.Padding;
@@ -168,31 +173,23 @@ namespace LiteMonitor
                 if (string.IsNullOrEmpty(valText)) return 0;
 
                 Font valFont;
-                bool disposeFont = false;
 
                 if (_mode == LayoutMode.Taskbar)
                 {
-                    valFont = new Font(s.Font, s.Size, s.Bold ? FontStyle.Bold : FontStyle.Regular);
-                    disposeFont = true;
+                    // 与绘制同源：必须走 UIUtils.GetFont，否则列宽会用另一个字号测量
+                    valFont = UIUtils.GetFont(s.Font, s.Size, s.Bold);
                 }
                 else
                 {
                     valFont = _t.FontItem;
                 }
 
-                try
-                {
-                    int w = TextRenderer.MeasureText(g, valText, valFont,
-                        new Size(int.MaxValue, int.MaxValue),
-                        TextFormatFlags.NoPadding).Width;
-                    
-                    // 纯文本项建议稍微加一点点左右 padding，防止紧贴
-                    return w + 4;
-                }
-                finally
-                {
-                    if (disposeFont) valFont.Dispose();
-                }
+                int w = TextRenderer.MeasureText(g, valText, valFont,
+                    new Size(int.MaxValue, int.MaxValue),
+                    TextFormatFlags.NoPadding).Width;
+
+                // 纯文本项建议稍微加一点点左右 padding，防止紧贴
+                return w + 4;
             }
             else
             {
@@ -200,14 +197,13 @@ namespace LiteMonitor
                 // 1. Label
                 string label = item.ShortLabel;
                 Font labelFont, valueFont;
-                bool disposeFont = false;
 
                 if (_mode == LayoutMode.Taskbar)
                 {
-                    var fs = s.Bold ? FontStyle.Bold : FontStyle.Regular;
-                    var f = new Font(s.Font, s.Size, fs);
+                    // 与绘制同源：必须走 UIUtils.GetFont，否则列宽会用另一个字号测量。
+                    // 该字体由 UIUtils 缓存持有，不得就地 Dispose。
+                    var f = UIUtils.GetFont(s.Font, s.Size, s.Bold);
                     labelFont = f; valueFont = f;
-                    disposeFont = true;
                 }
                 else
                 {
@@ -215,34 +211,23 @@ namespace LiteMonitor
                     valueFont = _t.FontValue;
                 }
 
-                try
-                {
-                    int wLabel = TextRenderer.MeasureText(g, label, labelFont,
-                        new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Width;
+                int wLabel = TextRenderer.MeasureText(g, label, labelFont,
+                    new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Width;
 
-                    // 2. Value (使用样本值估算 或 真实值)
-                    string sample = GenerateSampleText(item);
+                // 2. Value (使用样本值估算 或 真实值)
+                string sample = GenerateSampleText(item);
 
-                    int wValue = TextRenderer.MeasureText(g, sample, valueFont,
-                        new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Width;
+                int wValue = TextRenderer.MeasureText(g, sample, valueFont,
+                    new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Width;
 
-                    // 3. Padding
-                    int paddingX;
-                    if (_mode == LayoutMode.Taskbar || _settings.HorizontalFollowsTaskbar)
-                        paddingX = (int)Math.Round(s.Inner * dpi);
-                    else
-                        paddingX = (int)Math.Round(_settings.HorizontalInnerSpacing * dpi);
+                // 3. Padding
+                int paddingX;
+                if (_mode == LayoutMode.Taskbar || _settings.HorizontalFollowsTaskbar)
+                    paddingX = (int)Math.Round(s.Inner * dpi);
+                else
+                    paddingX = (int)Math.Round(_settings.HorizontalInnerSpacing * dpi);
 
-                    return wLabel + wValue + paddingX;
-                }
-                finally
-                {
-                    if (disposeFont)
-                    {
-                        labelFont.Dispose();
-                        // valueFont is same reference as labelFont in Taskbar mode
-                    }
-                }
+                return wLabel + wValue + paddingX;
             }
         }
 
