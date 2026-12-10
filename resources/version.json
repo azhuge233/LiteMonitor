@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
-  "changelog": "新增：调整系统缩放或屏幕分辨率后，界面尺寸会自动适配，无需重启软件；修复：任务栏监控项的标签与数值错位。",
+  "version": "1.5.3",
+  "changelog": "修复：调整系统缩放后，主面板与鼠标悬浮框的文字大小不跟随变化的问题；修复：1.5.2 中部分界面文字偏大、超出面板宽度的问题。",
   "releaseDate": "2026-12-10",
   "downloadUrl": "https://github.com/azhuge233/LiteMonitor/releases"
 }
